@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A4 Etiket Yazdırma Aracı (Sayaç, EAN-13 & Code 128)</title>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-panel: #ffffff;
+      --border: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #0ea5e9;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* SOL KONTROL PANELİ */
+    .sidebar {
+      width: 430px;
+      min-width: 390px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      z-index: 10;
+    }
+
+    .sidebar-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .sidebar-header h1 {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-header p {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    /* SEKMELER */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--primary);
+      background: #f1f5f9;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* FORM ELEMANLARI */
+    .section-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      padding: 11px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #334155;
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 9px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #334155;
+      margin-bottom: 3px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: inherit;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+      line-height: 1.4;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    /* MODEL ARAMA KUTUSU */
+    .search-input-wrap {
+      position: relative;
+      margin-bottom: 7px;
+    }
+
+    .search-input-wrap svg.search-icon {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    .search-input-wrap input {
+      padding-left: 30px;
+      padding-right: 28px;
+    }
+
+    .search-clear-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: #e2e8f0;
+      color: #475569;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear-btn:hover {
+      background: #cbd5e1;
+      color: #0f172a;
+    }
+
+    .search-meta {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      margin-top: 6px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .btn {
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-badge {
+      font-size: 11px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      line-height: 1.4;
+    }
+
+    /* BARKOD SEÇİM KARTLARI */
+    .barcode-selector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .barcode-card {
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .barcode-card:hover {
+      border-color: #93c5fd;
+      background: #f8fafc;
+    }
+
+    .barcode-card.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .barcode-card input[type="checkbox"] {
+      margin-top: 2px;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .barcode-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      display: block;
+    }
+
+    .barcode-card-desc {
+      font-size: 10.5px;
+      color: #475569;
+      display: block;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    /* SAĞ ÖNİZLEME ALANI */
+    .preview-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #cbd5e1;
+      overflow: hidden;
+    }
+
+    .preview-toolbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preview-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* A4 SAYFA YAPISI (EKRAN ÖNİZLEME) */
+    .a4-sheet-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .page-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #334155;
+      background: #e2e8f0;
+      padding: 3px 10px;
+      border-radius: 12px;
+      margin-bottom: 6px;
+    }
+
+    .a4-sheet {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .sheet-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 210mm;
+      height: 297mm;
+    }
+
+    .label-cell {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background-color 0.1s;
+    }
+
+    /* Ekranda kesim kılavuzu */
+    .show-guides .label-cell {
+      outline: 1px dashed #94a3b8;
+    }
+
+    .label-cell:hover {
+      background-color: rgba(37, 99, 235, 0.06);
+    }
+
+    /* Kullanılmış / Atlanan Etiket Hücresi */
+    .label-cell.skipped {
+      background: repeating-linear-gradient(
+        45deg,
+        #f8fafc,
+        #f8fafc 4px,
+        #e2e8f0 4px,
+        #e2e8f0 8px
+      );
+      opacity: 0.55;
+    }
+
+    .label-cell.skipped .label-inner {
+      visibility: hidden;
+    }
+
+    .label-cell.skipped::after {
+      content: "ATLANDI";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.5px;
+    }
+
+    .label-inner {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .label-extra-text {
+      opacity: 0.9;
+    }
+
+    .barcode-container {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 1px 0;
+    }
+
+    .barcode-container svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    /* YAZDIRMA STİLLERİ (@media print) */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+
+      .sidebar,
+      .preview-toolbar,
+      .page-label {
+        display: none !important;
+      }
+
+      .preview-area {
+        background: #ffffff !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+
+      .preview-scroll {
+        padding: 0 !important;
+        gap: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+
+      .a4-sheet-wrapper {
+        margin: 0 !important;
+        padding: 0 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .a4-sheet-wrapper:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .a4-sheet {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+      }
+
+      /* Normal baskıda kılavuz çizgilerini gizle, test baskısında göster */
+      body:not(.print-test-grid) .label-cell {
+        outline: none !important;
+      }
+
+      body.print-test-grid .label-cell {
+        outline: 0.4pt dashed #64748b !important;
+      }
+
+      .label-cell.skipped {
+        background: none !important;
+        opacity: 1 !important;
+      }
+
+      .label-cell.skipped::after {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SOL KONTROL PANELİ -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+          <line x1="9" y1="4" x2="9" y2="20"/>
+          <line x1="15" y1="4" x2="15" y2="20"/>
+        </svg>
+        A4 Etiket Yazdırma Aracı
+      </h1>
+      <p>Milimetrik Ölçü • Otomatik Sayaç • EAN-13 & Code 128 Barkod</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-layout">1. Etiket Ölçüsü</button>
+      <button class="tab-btn" data-tab="tab-content">2. Metin, Sayaç & Barkod</button>
+      <button class="tab-btn" data-tab="tab-print">3. Hizalama & Baskı</button>
+    </div>
+
+    <div class="sidebar-content">
+      <!-- SEKME 1: ETİKET ÖLÇÜLERİ -->
+      <div id="tab-layout" class="tab-pane active">
+        <div class="section-box">
+          <div class="section-title">
+            <span>Hazır Modeller</span>
+            <span id="templateCountBadge" style="color:#2563eb;">14 Model</span>
+          </div>
+
+          <div class="form-group">
+            <label for="modelSearchInput">Model Kodu, Ölçü veya Adet Ara</label>
+            <div class="search-input-wrap">
+              <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="text" id="modelSearchInput" placeholder="Örn: TW-2036, 70x37, 36'lı, oval..." autocomplete="off" />
+              <button type="button" class="search-clear-btn" id="clearSearchBtn" title="Aramayı Temizle">✕</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="presetSelect">Etiket Modeli Seçin</label>
+            <select id="presetSelect"></select>
+            <div class="search-meta" id="searchMetaText">Tüm modeller listeleniyor.</div>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">Izgara & Etiket Boyutu (mm)</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="colsInput">Sütun Sayısı (Yan Yana)</label>
+              <input type="number" id="colsInput" min="1" max="20" step="1" value="3" />
+            </div>
+            <div class="form-group">
+              <label for="rowsInput">Satır Sayısı (Alt Alta)</label>
+              <input type="number" id="rowsInput" min="1" max="50" step="1" value="8" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="widthInput">Etiket Genişliği (mm)</label>
+              <input type="number" id="widthInput" min="5" max="210" step="0.1" value="70" />
+            </div>
+            <div class="form-group">
+              <label for="heightInput">Etiket Yüksekliği (mm)</label>
+              <input type="number" id="heightInput" min="5" max="297" step="0.1" value="37" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">Sayfa Kenar & Ara Boşluklar (mm)</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="marginTopInput">Üst Kenar Boşluğu (mm)</label>
+              <input type="number" id="marginTopInput" min="0" max="100" step="0.1" value="0.5" />
+            </div>
+            <div class="form-group">
+              <label for="marginLeftInput">Sol Kenar Boşluğu (mm)</label>
+              <input type="number" id="marginLeftInput" min="0" max="100" step="0.1" value="0" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="gapXInput">Yatay Ara Boşluk (mm)</label>
+              <input type="number" id="gapXInput" min="0" max="50" step="0.1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="gapYInput">Dikey Ara Boşluk (mm)</label>
+              <input type="number" id="gapYInput" min="0" max="50" step="0.1" value="0" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="borderRadiusInput">Köşe Yuvarlama (mm)</label>
+            <input type="number" id="borderRadiusInput" min="0" max="20" step="0.5" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME 2: METİN, SAYAÇ VE BARKOD -->
+      <div id="tab-content" class="tab-pane">
+        <div class="section-box">
+          <div class="section-title">
+            <span>Otomatik Sayaç & Barkod</span>
+            <label class="checkbox-row" style="margin:0; font-weight:700; color:#2563eb;">
+              <input type="checkbox" id="counterEnableInput" checked />
+              Aktif
+            </label>
+          </div>
+
+          <div id="counterFields">
+            <div class="form-group">
+              <label for="counterPrefixInput">Rakam Öncesi Yazı (Ön Ek)</label>
+              <input type="text" id="counterPrefixInput" value="SERİ NO: " placeholder="Örn: SERİ NO: , 869123456, NT-" />
+            </div>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label for="counterStartInput">Başlangıç</label>
+                <input type="number" id="counterStartInput" value="1" step="1" />
+              </div>
+              <div class="form-group">
+                <label for="counterEndInput">Bitiş</label>
+                <input type="number" id="counterEndInput" value="200" step="1" />
+              </div>
+              <div class="form-group">
+                <label for="counterStepInput">Artış</label>
+                <input type="number" id="counterStepInput" value="1" min="1" step="1" />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="counterPadInput">Basamak (Sıfır Dolgusu)</label>
+                <select id="counterPadInput">
+                  <option value="1">Dolgusuz (1, 2, 3...)</option>
+                  <option value="2">2 Haneli (01, 02...)</option>
+                  <option value="3" selected>3 Haneli (001, 002...)</option>
+                  <option value="4">4 Haneli (0001, 0002...)</option>
+                  <option value="5">5 Haneli (00001...)</option>
+                  <option value="6">6 Haneli (000001...)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="counterSuffixInput">Rakam Sonrası (Son Ek)</label>
+                <input type="text" id="counterSuffixInput" value="" placeholder="Örn:  / 2026" />
+              </div>
+            </div>
+
+            <!-- BARKOD TÜRÜ SEÇİMİ (EAN-13 VE CODE 128) -->
+            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;">
+              <label style="font-weight:700; color:#0f172a; margin-bottom:2px;">Barkoda Dönüştür (İsteğe Bağlı)</label>
+              <div class="barcode-selector-grid">
+                <label class="barcode-card" id="cardEan13">
+                  <input type="checkbox" id="ean13EnableInput" />
+                  <div>
+                    <span class="barcode-card-title">EAN-13</span>
+                    <span class="barcode-card-desc">13 haneli standart sayısal ürün barkodu</span>
+                  </div>
+                </label>
+
+                <label class="barcode-card" id="cardCode128">
+                  <input type="checkbox" id="code128EnableInput" />
+                  <div>
+                    <span class="barcode-card-title">Code 128</span>
+                    <span class="barcode-card-desc">Harf + Rakam + Tire destekli barkod</span>
+                  </div>
+                </label>
+              </div>
+
+              <div id="barcodeOptionsBox" style="display:none; margin-top:8px;">
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="barcodeHeightInput">Barkod Yüksekliği (mm)</label>
+                    <input type="number" id="barcodeHeightInput" min="4" max="60" step="0.5" value="11" />
+                  </div>
+                  <div class="form-group">
+                    <label for="barcodeShowTextInput">Barkod Altı Yazı</label>
+                    <select id="barcodeShowTextInput">
+                      <option value="yes" selected>Göster</option>
+                      <option value="no">Gizle (Sadece Çizgi)</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="barcodePreviewNote" class="info-badge" style="margin-top:6px;"></div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:9px;">
+              <label for="extraTextModeInput">Ortak Sabit Açıklama Satırı</label>
+              <select id="extraTextModeInput">
+                <option value="none">Yok (Sadece Sayaç / Barkod Yazdır)</option>
+                <option value="above">Sayacın / Barkodun Üstünde Göster</option>
+                <option value="below">Sayacın / Barkodun Altında Göster</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-box" id="staticTextBox">
+          <div class="section-title" id="staticTextTitle">Sabit Etiket Metni</div>
+          <div class="form-group">
+            <textarea id="labelTextInput" placeholder="Sabit metin girin...">NETAŞ BİLİŞİM TEKNOLOJİLERİ
+DEMİRBAŞ ENVANTER ETİKETİ</textarea>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">Tipografi & Hizalama</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="fontFamilyInput">Yazı Tipi</label>
+              <select id="fontFamilyInput">
+                <option value="Arial, Helvetica, sans-serif">Arial / Sans-Serif</option>
+                <option value="'Segoe UI', Tahoma, sans-serif">Segoe UI</option>
+                <option value="'Times New Roman', Times, serif">Times New Roman</option>
+                <option value="'Courier New', Courier, monospace">Courier New (Sabit Genişlik)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="fontSizeInput">Yazı Boyutu (pt)</label>
+              <input type="number" id="fontSizeInput" min="5" max="72" step="0.5" value="10" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="textAlignInput">Yatay Hizalama</label>
+              <select id="textAlignInput">
+                <option value="center">Ortala</option>
+                <option value="left">Sola Yasla</option>
+                <option value="right">Sağa Yasla</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="verticalAlignInput">Dikey Hizalama</label>
+              <select id="verticalAlignInput">
+                <option value="center">Ortala</option>
+                <option value="flex-start">Üste Yasla</option>
+                <option value="flex-end">Alta Yasla</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="paddingInput">İç Kenar Payı (mm)</label>
+              <input type="number" id="paddingInput" min="0" max="20" step="0.5" value="2" />
+            </div>
+            <div class="form-group">
+              <label for="lineHeightInput">Satır Aralığı</label>
+              <input type="number" id="lineHeightInput" min="0.8" max="2.5" step="0.05" value="1.2" />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="fontBoldInput" checked />
+            Kalın (Bold) Yazı Tipi
+          </label>
+        </div>
+      </div>
+
+      <!-- SEKME 3: HİZALAMA VE BASKI -->
+      <div id="tab-print" class="tab-pane">
+        <div class="section-box">
+          <div class="section-title">Yazıcı Kaydırma Kalibrasyonu (mm)</div>
+          <p style="font-size:11.5px; color:#475569; margin-bottom:10px; line-height:1.4;">
+            Yazıcınız kağıdı birkaç milimetre sağa/sola veya yukarı/aşağı kaydırıyorsa buradan tüm sayfayı kaydırabilirsiniz.
+          </p>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="offsetXInput">Yatay Kaydırma X (mm)</label>
+              <input type="number" id="offsetXInput" min="-30" max="30" step="0.1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="offsetYInput">Dikey Kaydırma Y (mm)</label>
+              <input type="number" id="offsetYInput" min="-30" max="30" step="0.1" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">Yarım Kalmış Etiket Kağıdı</div>
+          <p style="font-size:11.5px; color:#475569; margin-bottom:8px; line-height:1.4;">
+            Sağdaki önizleme üzerinde kullanılmış (boş) etiket kutularına tıklayarak atlayabilirsiniz. Sayaç otomatik olarak sıradaki aktif etiketten devam eder.
+          </p>
+          <button type="button" class="btn btn-secondary" style="width:100%;" id="resetSkippedBtn">
+            Atlanan Etiketleri Sıfırla (Tümünü Aktif Et)
+          </button>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">Önizleme & Test Seçenekleri</div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="showGuidesInput" checked />
+            Ekranda etiket sınır çizgilerini göster
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="printTestGridInput" />
+            Baskıda kesim çizgilerini yazdır (Boş A4 test baskısı için)
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="info-badge" id="summaryBadge">
+        Sayfa Başına: <strong>24 Etiket</strong> • Toplam: <strong>200 Etiket (9 A4 Sayfa)</strong>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-primary" style="flex:1; padding:10px;" id="printBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9"/>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          Yazdır (Ctrl + P)
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- SAĞ ÖNİZLEME ALANI -->
+  <main class="preview-area">
+    <div class="preview-toolbar">
+      <div>
+        <strong>A4 Önizleme (210 × 297 mm)</strong> —
+        <span style="color:#475569;">Kullanılmış etiketleri atlamak için kutulara tıklayın.</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label for="zoomSelect" style="margin:0; font-size:12px;">Yakınlaştır:</label>
+        <select id="zoomSelect" style="width:auto; padding:4px 8px; font-size:12px;">
+          <option value="0.55">%55</option>
+          <option value="0.7" selected>%70</option>
+          <option value="0.85">%85</option>
+          <option value="1">%100 (Gerçek Boyut)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="preview-scroll show-guides" id="previewScroll"></div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. TANEX A4 ETİKET ŞABLONLARI
+    // =========================================================================
+    const TEMPLATES = {
+      "TW-2024": { name: "Tanex TW-2024 (24'lü - 70x37mm)", cols: 3, rows: 8, width: 70, height: 37, top: 0.5, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2021": { name: "Tanex TW-2021 (21'li - 70x42.4mm)", cols: 3, rows: 7, width: 70, height: 42.4, top: 0, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2036": { name: "Tanex TW-2036 (36'lı - 48.5x25.4mm)", cols: 4, rows: 9, width: 48.5, height: 25.4, top: 34.2, left: 8.0, gapX: 0, gapY: 0, radius: 1.5 },
+      "TW-2016": { name: "Tanex TW-2016 (16'lı - 105x37mm)", cols: 2, rows: 8, width: 105, height: 37, top: 0.5, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2014": { name: "Tanex TW-2014 (14'lü - 105x42.4mm)", cols: 2, rows: 7, width: 105, height: 42.4, top: 0, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2010": { name: "Tanex TW-2010 (10'lu - 105x57mm)", cols: 2, rows: 5, width: 105, height: 57, top: 6, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2008": { name: "Tanex TW-2008 (8'li - 105x74mm)", cols: 2, rows: 4, width: 105, height: 74, top: 0.5, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2004": { name: "Tanex TW-2004 (4'lü - 105x148.5mm)", cols: 2, rows: 2, width: 105, height: 148.5, top: 0, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2002": { name: "Tanex TW-2002 (2'li - 210x148.5mm)", cols: 1, rows: 2, width: 210, height: 148.5, top: 0, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2001": { name: "Tanex TW-2001 (1'li Tam Sayfa - 210x297mm)", cols: 1, rows: 1, width: 210, height: 297, top: 0, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2040": { name: "Tanex TW-2040 (40'lı - 52.5x29.7mm)", cols: 4, rows: 10, width: 52.5, height: 29.7, top: 0, left: 0, gapX: 0, gapY: 0, radius: 0 },
+      "TW-2065": { name: "Tanex TW-2065 (65'li - 38.1x21.2mm)", cols: 5, rows: 13, width: 38.1, height: 21.2, top: 10.7, left: 4.75, gapX: 2.5, gapY: 0, radius: 1.5 },
+      "TW-2024R": { name: "Tanex TW-2024R Oval (24'lü - 63.5x33.9mm)", cols: 3, rows: 8, width: 63.5, height: 33.9, top: 13, left: 7.2, gapX: 2.5, gapY: 0, radius: 2 },
+      "TW-2021R": { name: "Tanex TW-2021R Oval (21'li - 63.5x38.1mm)", cols: 3, rows: 7, width: 63.5, height: 38.1, top: 15.1, left: 7.2, gapX: 2.5, gapY: 0, radius: 2 },
+      "TW-2021M": { name: "Tanex TW-2021M Oval (21'li - 63.5x38.1mm)", cols: 3, rows: 7, width: 63.5, height: 38.1, top: 15.1, left: 7.2, gapX: 2.5, gapY: 0, radius: 2 }
+
+    };
+
+    // =========================================================================
+    // 2. SAF JAVASCRIPT EAN-13 BARKOD MOTORU
+    // =========================================================================
+    const EAN_L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
+    const EAN_G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"];
+    const EAN_R = ["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"];
+    const EAN_PARITY = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+
+    function normalizeToEan13(rawStr) {
+      let digits = String(rawStr).replace(/\D/g, "");
+      if (digits.length === 0) digits = "869000000000";
+      if (digits.length < 12) {
+        if (digits.length <= 9 && !digits.startsWith("869")) {
+          digits = ("869" + digits).padEnd(12, "0");
+        } else {
+          digits = digits.padEnd(12, "0");
+        }
+      } else if (digits.length >= 12) {
+        digits = digits.slice(0, 12);
+      }
+      let sum = 0;
+      for (let i = 0; i < 12; i++) {
+        const num = parseInt(digits[i], 10);
+        sum += (i % 2 === 0) ? num : num * 3;
+      }
+      const checkDigit = (10 - (sum % 10)) % 10;
+      return digits + String(checkDigit);
+    }
+
+    function createEan13Svg(rawText, heightMm, showText) {
+      const code = normalizeToEan13(rawText);
+      const firstDigit = parseInt(code[0], 10);
+      const parityPattern = EAN_PARITY[firstDigit];
+
+      let bits = "101";
+      for (let i = 1; i <= 6; i++) {
+        const d = parseInt(code[i], 10);
+        bits += (parityPattern[i - 1] === "L") ? EAN_L[d] : EAN_G[d];
+      }
+      bits += "01010";
+      for (let i = 7; i <= 12; i++) {
+        const d = parseInt(code[i], 10);
+        bits += EAN_R[d];
+      }
+      bits += "101";
+
+      const quietZone = 9;
+      const totalModules = bits.length + quietZone * 2;
+      const barTop = 1;
+      const normalBarH = 38;
+      const guardBarH = showText ? 43 : 38;
+      const totalSvgH = showText ? 52 : 40;
+
+      let rects = "";
+      let i = 0;
+      while (i < bits.length) {
+        if (bits[i] === "1") {
+          let run = 1;
+          while (i + run < bits.length && bits[i + run] === "1") run++;
+          const isGuard = (i < 3) || (i >= 45 && i < 50) || (i >= 92);
+          const h = isGuard ? guardBarH : normalBarH;
+          rects += `<rect x="${quietZone + i}" y="${barTop}" width="${run}" height="${h}" fill="#000"/>`;
+          i += run;
+        } else {
+          i++;
+        }
+      }
+
+      let labels = "";
+      if (showText) {
+        const leftPart = code.slice(1, 7);
+        const rightPart = code.slice(7, 13);
+        labels = `
+          <text x="4.5" y="49.5" font-family="monospace" font-size="9" font-weight="bold" text-anchor="middle" fill="#000">${code[0]}</text>
+          <text x="33.5" y="49.5" font-family="monospace" font-size="9" font-weight="bold" text-anchor="middle" letter-spacing="0.8" fill="#000">${leftPart}</text>
+          <text x="80.5" y="49.5" font-family="monospace" font-size="9" font-weight="bold" text-anchor="middle" letter-spacing="0.8" fill="#000">${rightPart}</text>
+        `;
+      }
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalModules} ${totalSvgH}" style="height:${heightMm}mm; width:auto; max-width:96%;">${rects}${labels}</svg>`;
+    }
+
+    // =========================================================================
+    // 3. SAF JAVASCRIPT CODE 128 (B/C OPTİMİZASYONLU) BARKOD MOTORU
+    // =========================================================================
+    const CODE128_PATTERNS = [
+      "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
+      "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
+      "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
+      "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
+      "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
+      "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
+      "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
+      "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
+      "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
+      "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
+      "114131","311141","411131","211412","211214","211232","2331112"
+    ];
+
+    function sanitizeCode128Text(str) {
+      const trMap = { "Ç":"C","ç":"c","Ğ":"G","ğ":"g","İ":"I","ı":"i","Ö":"O","ö":"o","Ş":"S","ş":"s","Ü":"U","ü":"u" };
+      let clean = String(str).replace(/[ÇçĞğİıÖöŞşÜü]/g, ch => trMap[ch] || ch);
+      clean = clean.replace(/[^\x20-\x7E]/g, "");
+      return clean.length > 0 ? clean : "001";
+    }
+
+    function encodeCode128Values(text) {
+      const clean = sanitizeCode128Text(text);
+      const values = [];
+      let i = 0;
+
+      const isDigitsAt = (idx, count) => {
+        if (idx + count > clean.length) return false;
+        for (let k = 0; k < count; k++) {
+          const c = clean.charCodeAt(idx + k);
+          if (c < 48 || c > 57) return false;
+        }
+        return true;
+      };
+
+      let mode = isDigitsAt(0, 4) ? "C" : "B";
+      values.push(mode === "C" ? 105 : 104);
+
+      while (i < clean.length) {
+        if (mode === "C") {
+          if (isDigitsAt(i, 2)) {
+            values.push(parseInt(clean.slice(i, i + 2), 10));
+            i += 2;
+          } else {
+            values.push(100);
+            mode = "B";
+          }
+        } else {
+          if (isDigitsAt(i, 4)) {
+            values.push(99);
+            mode = "C";
+          } else {
+            values.push(clean.charCodeAt(i) - 32);
+            i += 1;
+          }
+        }
+      }
+
+      let checksum = values[0];
+      for (let pos = 1; pos < values.length; pos++) {
+        checksum += values[pos] * pos;
+      }
+      values.push(checksum % 103);
+      values.push(106);
+
+      return { values, displayText: clean };
+    }
+
+    function createCode128Svg(rawText, heightMm, showText) {
+      const { values, displayText } = encodeCode128Values(rawText);
+      const quietZone = 10;
+      let x = quietZone;
+      const barTop = 1;
+      const barH = showText ? 38 : 42;
+      const totalSvgH = showText ? 50 : 44;
+
+      let rects = "";
+      for (const val of values) {
+        const pattern = CODE128_PATTERNS[val];
+        for (let idx = 0; idx < pattern.length; idx++) {
+          const w = parseInt(pattern[idx], 10);
+          if (idx % 2 === 0) {
+            rects += `<rect x="${x}" y="${barTop}" width="${w}" height="${barH}" fill="#000"/>`;
+          }
+          x += w;
+        }
+      }
+
+      const totalWidth = x + quietZone;
+      let textEl = "";
+      if (showText) {
+        const escaped = displayText.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const fontSize = displayText.length > 22 ? 7 : (displayText.length > 16 ? 8 : 9);
+        textEl = `<text x="${totalWidth / 2}" y="47.5" font-family="monospace" font-size="${fontSize}" font-weight="bold" text-anchor="middle" fill="#000">${escaped}</text>`;
+      }
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${totalSvgH}" style="height:${heightMm}mm; width:auto; max-width:96%;">${rects}${textEl}</svg>`;
+    }
+
+    // =========================================================================
+    // 4. UYGULAMA DURUMU VE DOM BAĞLANTILARI
+    // =========================================================================
+    let skippedCells = new Set();
+
+    const els = {
+      modelSearchInput: document.getElementById("modelSearchInput"),
+      clearSearchBtn: document.getElementById("clearSearchBtn"),
+      templateCountBadge: document.getElementById("templateCountBadge"),
+      searchMetaText: document.getElementById("searchMetaText"),
+      presetSelect: document.getElementById("presetSelect"),
+
+      colsInput: document.getElementById("colsInput"),
+      rowsInput: document.getElementById("rowsInput"),
+      widthInput: document.getElementById("widthInput"),
+      heightInput: document.getElementById("heightInput"),
+      marginTopInput: document.getElementById("marginTopInput"),
+      marginLeftInput: document.getElementById("marginLeftInput"),
+      gapXInput: document.getElementById("gapXInput"),
+      gapYInput: document.getElementById("gapYInput"),
+      borderRadiusInput: document.getElementById("borderRadiusInput"),
+
+      counterEnableInput: document.getElementById("counterEnableInput"),
+      counterFields: document.getElementById("counterFields"),
+      counterPrefixInput: document.getElementById("counterPrefixInput"),
+      counterStartInput: document.getElementById("counterStartInput"),
+      counterEndInput: document.getElementById("counterEndInput"),
+      counterStepInput: document.getElementById("counterStepInput"),
+      counterPadInput: document.getElementById("counterPadInput"),
+      counterSuffixInput: document.getElementById("counterSuffixInput"),
+
+      ean13EnableInput: document.getElementById("ean13EnableInput"),
+      code128EnableInput: document.getElementById("code128EnableInput"),
+      cardEan13: document.getElementById("cardEan13"),
+      cardCode128: document.getElementById("cardCode128"),
+      barcodeOptionsBox: document.getElementById("barcodeOptionsBox"),
+      barcodeHeightInput: document.getElementById("barcodeHeightInput"),
+      barcodeShowTextInput: document.getElementById("barcodeShowTextInput"),
+      barcodePreviewNote: document.getElementById("barcodePreviewNote"),
+
+      extraTextModeInput: document.getElementById("extraTextModeInput"),
+      staticTextBox: document.getElementById("staticTextBox"),
+      staticTextTitle: document.getElementById("staticTextTitle"),
+      labelTextInput: document.getElementById("labelTextInput"),
+
+      fontFamilyInput: document.getElementById("fontFamilyInput"),
+      fontSizeInput: document.getElementById("fontSizeInput"),
+      textAlignInput: document.getElementById("textAlignInput"),
+      verticalAlignInput: document.getElementById("verticalAlignInput"),
+      paddingInput: document.getElementById("paddingInput"),
+      lineHeightInput: document.getElementById("lineHeightInput"),
+      fontBoldInput: document.getElementById("fontBoldInput"),
+
+      offsetXInput: document.getElementById("offsetXInput"),
+      offsetYInput: document.getElementById("offsetYInput"),
+      showGuidesInput: document.getElementById("showGuidesInput"),
+      printTestGridInput: document.getElementById("printTestGridInput"),
+      resetSkippedBtn: document.getElementById("resetSkippedBtn"),
+      printBtn: document.getElementById("printBtn"),
+      zoomSelect: document.getElementById("zoomSelect"),
+      previewScroll: document.getElementById("previewScroll"),
+      summaryBadge: document.getElementById("summaryBadge")
+    };
+
+    function normalizeSearchText(str) {
+      return String(str)
+        .toLocaleLowerCase("tr-TR")
+        .replace(/×/g, "x")
+        .replace(/,/g, ".")
+        .trim();
+    }
+
+    function populateTemplateDropdown(filterQuery = "", autoSelectFirstMatch = false) {
+      const query = normalizeSearchText(filterQuery);
+      const previousSelected = els.presetSelect.value;
+      const allKeys = Object.keys(TEMPLATES);
+
+      const matchedKeys = allKeys.filter(key => {
+        if (!query) return true;
+        const tpl = TEMPLATES[key];
+        const searchable = normalizeSearchText(
+          `${key} ${tpl.name} ${tpl.cols * tpl.rows} ${tpl.width}x${tpl.height} ${tpl.width} ${tpl.height}`
+        );
+        return query.split(/\s+/).every(token => searchable.includes(token));
+      });
+
+      els.presetSelect.innerHTML = "";
+
+      if (matchedKeys.length === 0) {
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "NO_MATCH";
+        emptyOpt.disabled = true;
+        emptyOpt.textContent = "Eşleşen etiket modeli bulunamadı";
+        els.presetSelect.appendChild(emptyOpt);
+      } else {
+        for (const key of matchedKeys) {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = TEMPLATES[key].name;
+          els.presetSelect.appendChild(opt);
+        }
+      }
+
+      const optCustom = document.createElement("option");
+      optCustom.value = "CUSTOM";
+      optCustom.textContent = "Özel Ölçü (Manuel Giriş)";
+      els.presetSelect.appendChild(optCustom);
+
+      els.templateCountBadge.textContent = `${matchedKeys.length} / ${allKeys.length} Model`;
+      els.clearSearchBtn.style.display = query ? "flex" : "none";
+
+      if (query) {
+        els.searchMetaText.textContent = matchedKeys.length > 0
+          ? `"${filterQuery.trim()}" için ${matchedKeys.length} model bulundu.`
+          : `"${filterQuery.trim()}" için sonuç bulunamadı.`;
+      } else {
+        els.searchMetaText.textContent = `Toplam ${allKeys.length} hazır model listeleniyor.`;
+      }
+
+      if (autoSelectFirstMatch && matchedKeys.length > 0) {
+        els.presetSelect.value = matchedKeys[0];
+        applyTemplateByCode(matchedKeys[0]);
+      } else if (matchedKeys.includes(previousSelected) || previousSelected === "CUSTOM") {
+        els.presetSelect.value = previousSelected;
+      } else if (matchedKeys.length > 0) {
+        els.presetSelect.value = matchedKeys[0];
+      } else {
+        els.presetSelect.value = "CUSTOM";
+      }
+    }
+
+    // Arama çubuğu olayları
+    els.modelSearchInput.addEventListener("input", (e) => {
+      populateTemplateDropdown(e.target.value, true);
+    });
+
+    els.clearSearchBtn.addEventListener("click", () => {
+      els.modelSearchInput.value = "";
+      populateTemplateDropdown("", false);
+      els.modelSearchInput.focus();
+    });
+
+    // Sekme Geçişleri
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Şablon Uygulama Fonksiyonu
+    function applyTemplateByCode(code) {
+      const tpl = TEMPLATES[code];
+      if (!tpl) return;
+      els.colsInput.value = tpl.cols;
+      els.rowsInput.value = tpl.rows;
+      els.widthInput.value = tpl.width;
+      els.heightInput.value = tpl.height;
+      els.marginTopInput.value = tpl.top;
+      els.marginLeftInput.value = tpl.left;
+      els.gapXInput.value = tpl.gapX;
+      els.gapYInput.value = tpl.gapY;
+      els.borderRadiusInput.value = tpl.radius || 0;
+      skippedCells.clear();
+      renderPreview();
+    }
+
+    els.presetSelect.addEventListener("change", (e) => {
+      if (e.target.value !== "CUSTOM" && e.target.value !== "NO_MATCH") {
+        applyTemplateByCode(e.target.value);
+      }
+    });
+
+    // Manuel ölçü değişiminde açılır listeyi Özel yap
+    [
+      els.colsInput, els.rowsInput, els.widthInput, els.heightInput,
+      els.marginTopInput, els.marginLeftInput, els.gapXInput, els.gapYInput, els.borderRadiusInput
+    ].forEach(inp => {
+      inp.addEventListener("input", () => {
+        els.presetSelect.value = "CUSTOM";
+        renderPreview();
+      });
+    });
+
+    // Barkod Checkbox Mantığı (EAN-13 ve Code 128 birbirini dışlar)
+    els.ean13EnableInput.addEventListener("change", () => {
+      if (els.ean13EnableInput.checked) {
+        els.code128EnableInput.checked = false;
+      }
+      updateCounterUIState();
+      renderPreview();
+    });
+
+    els.code128EnableInput.addEventListener("change", () => {
+      if (els.code128EnableInput.checked) {
+        els.ean13EnableInput.checked = false;
+      }
+      updateCounterUIState();
+      renderPreview();
+    });
+
+    function updateCounterUIState() {
+      const counterOn = els.counterEnableInput.checked;
+      const isEan13 = els.ean13EnableInput.checked;
+      const isCode128 = els.code128EnableInput.checked;
+      const anyBarcode = counterOn && (isEan13 || isCode128);
+
+      els.counterFields.style.display = counterOn ? "block" : "none";
+      els.cardEan13.classList.toggle("active", isEan13);
+      els.cardCode128.classList.toggle("active", isCode128);
+      els.barcodeOptionsBox.style.display = anyBarcode ? "block" : "none";
+
+      if (!counterOn) {
+        els.staticTextBox.style.display = "block";
+        els.staticTextTitle.textContent = "Sabit Etiket Metni (Tüm Etiketlerde Aynı)";
+      } else {
+        const mode = els.extraTextModeInput.value;
+        els.staticTextBox.style.display = mode === "none" ? "none" : "block";
+        els.staticTextTitle.textContent = mode === "above"
+          ? "Üst Sabit Açıklama Satırı"
+          : "Alt Sabit Açıklama Satırı";
+      }
+
+      if (anyBarcode) {
+        const sampleRaw = buildSingleCounterString(
+          parseInt(els.counterStartInput.value, 10) || 1
+        );
+        if (isEan13) {
+          const eanSample = normalizeToEan13(sampleRaw);
+          els.barcodePreviewNote.innerHTML = `<strong>EAN-13 Örnek Çıktı:</strong> <code>${eanSample}</code><br><em>Not: EAN-13 sadece rakam içerir; harfler filtrelenir ve 13. kontrol basamağı otomatik hesaplanır.</em>`;
+        } else if (isCode128) {
+          const c128Sample = sanitizeCode128Text(sampleRaw);
+          els.barcodePreviewNote.innerHTML = `<strong>Code 128 Örnek Çıktı:</strong> <code>${c128Sample}</code><br><em>Harf, rakam ve tire içeren tüm metni birebir barkoda dönüştürür.</em>`;
+        }
+      }
+    }
+
+    els.counterEnableInput.addEventListener("change", () => {
+      updateCounterUIState();
+      renderPreview();
+    });
+
+    els.extraTextModeInput.addEventListener("change", () => {
+      updateCounterUIState();
+      renderPreview();
+    });
+
+    // Diğer tüm girişlerde canlı önizleme
+    [
+      els.counterPrefixInput, els.counterStartInput, els.counterEndInput,
+      els.counterStepInput, els.counterPadInput, els.counterSuffixInput,
+      els.barcodeHeightInput, els.barcodeShowTextInput,
+      els.labelTextInput, els.fontFamilyInput, els.fontSizeInput,
+      els.textAlignInput, els.verticalAlignInput, els.paddingInput,
+      els.lineHeightInput, els.fontBoldInput, els.offsetXInput, els.offsetYInput
+    ].forEach(inp => {
+      inp.addEventListener("input", () => {
+        updateCounterUIState();
+        renderPreview();
+      });
+      inp.addEventListener("change", () => {
+        updateCounterUIState();
+        renderPreview();
+      });
+    });
+
+    // Kılavuz çizgileri ve yakınlaştırma
+    els.showGuidesInput.addEventListener("change", () => {
+      els.previewScroll.classList.toggle("show-guides", els.showGuidesInput.checked);
+    });
+
+    els.printTestGridInput.addEventListener("change", () => {
+      document.body.classList.toggle("print-test-grid", els.printTestGridInput.checked);
+    });
+
+    els.zoomSelect.addEventListener("change", renderPreview);
+
+    els.resetSkippedBtn.addEventListener("click", () => {
+      skippedCells.clear();
+      renderPreview();
+    });
+
+    els.printBtn.addEventListener("click", () => {
+      window.print();
+    });
+
+    // =========================================================================
+    // 5. SAYAÇ VE SAYFA OLUŞTURMA MOTORU
+    // =========================================================================
+    function buildSingleCounterString(num) {
+      const prefix = els.counterPrefixInput.value || "";
+      const suffix = els.counterSuffixInput.value || "";
+      const padLen = parseInt(els.counterPadInput.value, 10) || 1;
+      const isNegative = num < 0;
+      const absStr = Math.abs(num).toString().padStart(padLen, "0");
+      return `${prefix}${isNegative ? "-" + absStr : absStr}${suffix}`;
+    }
+
+    function generateSequenceList() {
+      if (!els.counterEnableInput.checked) return null;
+      const start = parseInt(els.counterStartInput.value, 10);
+      const end = parseInt(els.counterEndInput.value, 10);
+      let step = parseInt(els.counterStepInput.value, 10);
+
+      if (isNaN(start) || isNaN(end)) return [buildSingleCounterString(1)];
+      if (isNaN(step) || step <= 0) step = 1;
+
+      const list = [];
+      const maxSafety = 5000;
+      if (start <= end) {
+        for (let n = start; n <= end && list.length < maxSafety; n += step) {
+          list.push(buildSingleCounterString(n));
+        }
+      } else {
+        for (let n = start; n >= end && list.length < maxSafety; n -= step) {
+          list.push(buildSingleCounterString(n));
+        }
+      }
+      return list.length > 0 ? list : [buildSingleCounterString(start)];
+    }
+
+    function renderPreview() {
+      const cols = Math.max(1, parseInt(els.colsInput.value, 10) || 1);
+      const rows = Math.max(1, parseInt(els.rowsInput.value, 10) || 1);
+      const width = parseFloat(els.widthInput.value) || 50;
+      const height = parseFloat(els.heightInput.value) || 30;
+      const marginTop = parseFloat(els.marginTopInput.value) || 0;
+      const marginLeft = parseFloat(els.marginLeftInput.value) || 0;
+      const gapX = parseFloat(els.gapXInput.value) || 0;
+      const gapY = parseFloat(els.gapYInput.value) || 0;
+      const radius = parseFloat(els.borderRadiusInput.value) || 0;
+
+      const offsetX = parseFloat(els.offsetXInput.value) || 0;
+      const offsetY = parseFloat(els.offsetYInput.value) || 0;
+
+      const fontFamily = els.fontFamilyInput.value;
+      const fontSize = parseFloat(els.fontSizeInput.value) || 10;
+      const textAlign = els.textAlignInput.value;
+      const verticalAlign = els.verticalAlignInput.value;
+      const padding = parseFloat(els.paddingInput.value) || 0;
+      const lineHeight = parseFloat(els.lineHeightInput.value) || 1.2;
+      const fontWeight = els.fontBoldInput.checked ? "700" : "400";
+
+      const counterOn = els.counterEnableInput.checked;
+      const isEan13 = counterOn && els.ean13EnableInput.checked;
+      const isCode128 = counterOn && els.code128EnableInput.checked;
+      const barcodeHeight = parseFloat(els.barcodeHeightInput.value) || 11;
+      const showBarcodeText = els.barcodeShowTextInput.value === "yes";
+
+      const extraMode = els.extraTextModeInput.value;
+      const staticText = els.labelTextInput.value;
+
+      const perPage = cols * rows;
+      const sequence = generateSequenceList();
+      const totalItems = counterOn ? sequence.length : perPage;
+
+      const zoom = parseFloat(els.zoomSelect.value) || 0.7;
+      els.previewScroll.innerHTML = "";
+
+      let itemCursor = 0;
+      let pageIndex = 0;
+
+      while (pageIndex === 0 || (counterOn && itemCursor < totalItems && pageIndex < 250)) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "a4-sheet-wrapper";
+
+        const pageTitle = document.createElement("div");
+        pageTitle.className = "page-label";
+        pageTitle.textContent = `Sayfa ${pageIndex + 1}`;
+        wrapper.appendChild(pageTitle);
+
+        const sheet = document.createElement("div");
+        sheet.className = "a4-sheet";
+        sheet.style.zoom = zoom;
+
+        const content = document.createElement("div");
+        content.className = "sheet-content";
+        content.style.transform = `translate(${offsetX}mm, ${offsetY}mm)`;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cellIndexOnPage = r * cols + c;
+            const globalCellKey = `${pageIndex}-${cellIndexOnPage}`;
+            const isSkipped = skippedCells.has(globalCellKey);
+
+            const cell = document.createElement("div");
+            cell.className = "label-cell" + (isSkipped ? " skipped" : "");
+
+            const leftPos = marginLeft + c * (width + gapX);
+            const topPos = marginTop + r * (height + gapY);
+
+            cell.style.left = `${leftPos}mm`;
+            cell.style.top = `${topPos}mm`;
+            cell.style.width = `${width}mm`;
+            cell.style.height = `${height}mm`;
+            cell.style.borderRadius = `${radius}mm`;
+            cell.style.padding = `${padding}mm`;
+
+            cell.addEventListener("click", () => {
+              if (skippedCells.has(globalCellKey)) {
+                skippedCells.delete(globalCellKey);
+              } else {
+                skippedCells.add(globalCellKey);
+              }
+              renderPreview();
+            });
+
+            const inner = document.createElement("div");
+            inner.className = "label-inner";
+            inner.style.fontFamily = fontFamily;
+            inner.style.fontSize = `${fontSize}pt`;
+            inner.style.textAlign = textAlign;
+            inner.style.justifyContent = verticalAlign;
+            inner.style.lineHeight = lineHeight;
+            inner.style.fontWeight = fontWeight;
+
+            if (!isSkipped) {
+              if (!counterOn) {
+                inner.textContent = staticText;
+              } else if (itemCursor < totalItems) {
+                const currentVal = sequence[itemCursor];
+                itemCursor++;
+
+                if (extraMode === "above" && staticText.trim()) {
+                  const aboveDiv = document.createElement("div");
+                  aboveDiv.className = "label-extra-text";
+                  aboveDiv.style.fontSize = `${Math.max(6, fontSize * 0.85)}pt`;
+                  aboveDiv.textContent = staticText;
+                  inner.appendChild(aboveDiv);
+                }
+
+                if (isEan13 || isCode128) {
+                  const bcWrap = document.createElement("div");
+                  bcWrap.className = "barcode-container";
+                  bcWrap.innerHTML = isEan13
+                    ? createEan13Svg(currentVal, barcodeHeight, showBarcodeText)
+                    : createCode128Svg(currentVal, barcodeHeight, showBarcodeText);
+                  inner.appendChild(bcWrap);
+                } else {
+                  const mainDiv = document.createElement("div");
+                  mainDiv.textContent = currentVal;
+                  inner.appendChild(mainDiv);
+                }
+
+                if (extraMode === "below" && staticText.trim()) {
+                  const belowDiv = document.createElement("div");
+                  belowDiv.className = "label-extra-text";
+                  belowDiv.style.fontSize = `${Math.max(6, fontSize * 0.85)}pt`;
+                  belowDiv.textContent = staticText;
+                  inner.appendChild(belowDiv);
+                }
+              }
+            }
+
+            cell.appendChild(inner);
+            content.appendChild(cell);
+          }
+        }
+
+        sheet.appendChild(content);
+        wrapper.appendChild(sheet);
+        els.previewScroll.appendChild(wrapper);
+        pageIndex++;
+
+        if (!counterOn) break;
+      }
+
+      const totalPages = pageIndex;
+      const activeFirstPage = perPage - [...skippedCells].filter(k => k.startsWith("0-")).length;
+      if (counterOn) {
+        els.summaryBadge.innerHTML = `Sayfa Başına: <strong>${perPage} Etiket</strong> • Toplam: <strong>${totalItems} Etiket (${totalPages} A4 Sayfa)</strong>`;
+      } else {
+        els.summaryBadge.innerHTML = `Sayfa Başına: <strong>${perPage} Etiket</strong> • Aktif: <strong>${activeFirstPage} Etiket (1 A4 Sayfa)</strong>`;
+      }
+    }
+
+    // Başlangıç Yüklemesi
+    populateTemplateDropdown();
+    els.presetSelect.value = "TW-2024";
+    applyTemplateByCode("TW-2024");
+    updateCounterUIState();
+    renderPreview();
+  </script>
+</body>
+</html>
